@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: AICoding-langchain4j
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/aicoding_langchain4j?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: "123456"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+
+server:
+  port: 9092
+
+langchain4j:
+  open-ai:
+    chat-model:
+      api-key: ${ZHIPU_API_KEY:e213bba898dc402faf779f62465e0628.cITpvW33qfT1Aiiv}
+      base-url: https://open.bigmodel.cn/api/paas/v4
+      model-name: glm-4-flash
+      temperature: 1.0
+      max-tokens: 65536
+    embedding-model:
+      api-key: ${ZHIPU_API_KEY:e213bba898dc402faf779f62465e0628.cITpvW33qfT1Aiiv}
+      base-url: https://open.bigmodel.cn/api/paas/v4
+      model-name: embedding-3
+
+rag:
+  ai:
+    models:
+      - id: "glm-4-flash"
+        label: "GLM-4 Flash"
+        description: "智谱轻量高速模型"
+      - id: "glm-4-air"
+        label: "GLM-4 Air"
+        description: "智谱均衡模型"
+      - id: "local"
+        label: "本地兜底"
+        description: "不调用外部模型，只基于本地检索回答"
