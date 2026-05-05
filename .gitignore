@@ -1,23 +1,23 @@
-# Java 项目常见排除规则
-target/                  # Maven/Gradle 构建输出目录
-*.class                  # Java 编译后的类文件
-*.jar                    # JAR 包文件
+# Java build output
+target/
+*.class
+*.jar
 
-# IDE 配置目录
-.idea/                   # IntelliJ IDEA 配置
-*.iml                    # IntelliJ IDEA 项目文件
-.project                 # Eclipse 项目文件
-.classpath               # Eclipse 类路径配置
+# Node dependencies
+node_modules/
+frontend/node_modules/
 
-# 日志和临时文件
-*.log                    # 日志文件
-*.tmp                    # 临时文件
-*.swp                    # Vim 交换文件
+# IDE files
+.idea/
+*.iml
+.project
+.classpath
 
-# Node.js 相关
-*/node_modules/            # Node.js 依赖目录
-package-lock.json        # 可选：锁定文件
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
 
-# 操作系统文件
-.DS_Store                # macOS 文件
-Thumbs.db                # Windows 缩略图
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="4" author="zp">
+        <createTable tableName="workspace_setting">
+            <column name="setting_key" type="varchar(64)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="setting_value" type="varchar(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp" defaultValueComputed="current_timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="5" author="zp">
+        <createTable tableName="prompt_template">
+            <column name="id" type="varchar(64)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(120)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="varchar(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="instruction" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sort_order" type="int" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <insert tableName="prompt_template">
+            <column name="id" value="rag-qa"/>
+            <column name="name" value="资料问答"/>
+            <column name="description" value="优先引用命中的资料片段"/>
+            <column name="instruction" value="优先基于资料回答，必要时说明哪些内容来自资料。"/>
+            <column name="sort_order" valueNumeric="10"/>
+        </insert>
+        <insert tableName="prompt_template">
+            <column name="id" value="plan-review"/>
+            <column name="name" value="方案评审"/>
+            <column name="description" value="输出风险、取舍和下一步"/>
+            <column name="instruction" value="从目标、风险、取舍、执行步骤四个角度组织回答。"/>
+            <column name="sort_order" valueNumeric="20"/>
+        </insert>
+        <insert tableName="prompt_template">
+            <column name="id" value="code-helper"/>
+            <column name="name" value="代码助手"/>
+            <column name="description" value="按工程任务拆解回答"/>
+            <column name="instruction" value="用工程化方式回答，给出关键文件、改动点和验证方式。"/>
+            <column name="sort_order" valueNumeric="30"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="6" author="zp">
+        <createTable tableName="automation_task">
+            <column name="id" type="varchar(36)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="type" type="varchar(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enabled" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp" defaultValueComputed="current_timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>
