@@ -96,6 +96,8 @@ type ConversationSummary = {
   updatedAt: string;
 };
 
+type ConversationMessage = Message;
+
 const fallbackModels: ChatModel[] = [
   {id: "glm-4-flash", label: "GLM-4 Flash", description: "智谱轻量高速模型"},
   {id: "glm-4-air", label: "GLM-4 Air", description: "适合快速问答"},
@@ -135,7 +137,7 @@ function App() {
   const [settings, setSettings] = useState<WorkspaceSettings>(fallbackSettings);
   const [status, setStatus] = useState<WorkspaceStatus | null>(null);
   const [prompts, setPrompts] = useState<PromptTemplate[]>([]);
-  const [activePromptId, setActivePromptId] = useState("rag-qa");
+  const [activePromptId, setActivePromptId] = useState<string | null>(null);
   const [automations, setAutomations] = useState<AutomationTask[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
@@ -170,7 +172,7 @@ function App() {
   );
 
   const activePrompt = useMemo(
-    () => prompts.find(prompt => prompt.id === activePromptId) ?? prompts[0],
+    () => prompts.find(prompt => prompt.id === activePromptId) ?? null,
     [prompts, activePromptId]
   );
 
@@ -207,6 +209,7 @@ function App() {
       loadAutomations(),
       loadConversations()
     ]);
+    setNotice("工作区状态已刷新");
   }
 
   async function loadModels() {
@@ -237,8 +240,8 @@ function App() {
   async function loadPrompts() {
     const data = await requestJson<PromptTemplate[]>("/api/prompts").catch(() => []);
     setPrompts(data);
-    if (data.length && !data.some(prompt => prompt.id === activePromptId)) {
-      setActivePromptId(data[0].id);
+    if (activePromptId && !data.some(prompt => prompt.id === activePromptId)) {
+      setActivePromptId(null);
     }
   }
 
@@ -254,6 +257,19 @@ function App() {
 
   async function loadConversations() {
     setConversations(await requestJson<ConversationSummary[]>("/api/conversations").catch(() => []));
+  }
+
+  async function openConversation(conversation: ConversationSummary) {
+    try {
+      const history = await requestJson<ConversationMessage[]>(`/api/conversations/${conversation.conversationId}`);
+      setConversationId(conversation.conversationId);
+      setMessages(history.length ? history : [{role: "assistant", content: "这个会话暂无可展示消息。"}]);
+      setSources([]);
+      setActiveNav("chat");
+      setNotice(`已切换到会话 ${conversation.title}`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "加载会话失败");
+    }
   }
 
   async function updateSettings(next: WorkspaceSettings) {
@@ -344,7 +360,7 @@ function App() {
       conversationId,
       modelId: settings.modelId,
       ragMode: settings.ragMode,
-      promptTemplateId: activePromptId,
+      promptTemplateId: activePromptId ?? undefined,
       retrievalLimit: settings.retrievalLimit
     };
 
@@ -487,13 +503,16 @@ function App() {
             <span>项目</span>
             <button type="button" title="刷新工作区" onClick={() => void refreshWorkspace()}><RefreshCw size={15} /></button>
           </div>
-          <div className="project-card">
+          <button className="project-card project-button" type="button" onClick={() => {
+            setActiveNav("knowledge");
+            setNotice("已打开项目知识库");
+          }}>
             <Database size={17} />
             <div>
               <strong>AICoding-demo</strong>
               <span>{status?.documentCount ?? documents.length} 份资料 · {status?.conversationCount ?? conversations.length} 个会话</span>
             </div>
-          </div>
+          </button>
         </section>
 
         <section className="sidebar-section grow">
@@ -503,11 +522,7 @@ function App() {
           </div>
           <div className="conversation-list">
             {conversations.slice(0, 4).map(conversation => (
-              <button className="conversation-item" type="button" key={conversation.conversationId} onClick={() => {
-                setConversationId(conversation.conversationId);
-                setActiveNav("chat");
-                setNotice(`已切换到会话 ${conversation.title}`);
-              }}>
+              <button className={`conversation-item ${conversationId === conversation.conversationId ? "selected" : ""}`} type="button" key={conversation.conversationId} onClick={() => void openConversation(conversation)}>
                 <span>{conversation.title}</span>
                 <small>{conversation.messageCount} 条消息</small>
               </button>
@@ -608,7 +623,7 @@ function App() {
                   if (file) void uploadKnowledgeFile(file);
                 }} />
                 <button type="button" title="新增资料" onClick={() => setActiveNav("knowledge")}><FilePlus2 size={17} /></button>
-                <span>{selectedModel.label} · {selectedRagMode.label} · {activePrompt?.name ?? "默认模板"}</span>
+                <span>{selectedModel.label} · {selectedRagMode.label} · {activePrompt?.name ?? "不使用模板"}</span>
               </div>
               <button className="send-button" onClick={() => void sendMessage()} disabled={loading || !input.trim()} title="发送" type="button">
                 {loading ? "..." : <ArrowUp size={20} />}
@@ -650,7 +665,20 @@ function App() {
           </div>
           <ControlRow label="模型" value={selectedModel.label} />
           <ControlRow label="检索模式" value={selectedRagMode.label} />
-          <ControlRow label="检索数量" value={settings.retrievalLimit.toString()} />
+          <div className="control-row interactive">
+            <span>检索数量</span>
+            <div className="stepper">
+              <button type="button" onClick={() => void updateSettings({...settings, retrievalLimit: Math.max(1, settings.retrievalLimit - 1)})}>-</button>
+              <strong>{settings.retrievalLimit}</strong>
+              <button type="button" onClick={() => void updateSettings({...settings, retrievalLimit: Math.min(12, settings.retrievalLimit + 1)})}>+</button>
+            </div>
+          </div>
+          <div className="control-row interactive">
+            <span>流式输出</span>
+            <button className={`toggle-chip ${settings.streamingEnabled ? "enabled" : ""}`} type="button" onClick={() => void updateSettings({...settings, streamingEnabled: !settings.streamingEnabled})}>
+              {settings.streamingEnabled ? "启用" : "关闭"}
+            </button>
+          </div>
           <ControlRow label="策略说明" value={selectedRagMode.desc} />
         </section>
 
@@ -660,8 +688,21 @@ function App() {
             <TerminalSquare size={16} />
           </div>
           <div className="template-list">
+            <button className={activePromptId === null ? "selected" : ""} onClick={() => {
+              setActivePromptId(null);
+              setNotice("已切换为不使用 Prompt 模板");
+              composerRef.current?.focus();
+            }} type="button">
+              <strong>默认 / 不使用模板</strong>
+              <span>直接按当前模型和 RAG 模式回答</span>
+            </button>
             {prompts.map(prompt => (
-              <button key={prompt.id} className={activePromptId === prompt.id ? "selected" : ""} onClick={() => setActivePromptId(prompt.id)} type="button">
+              <button key={prompt.id} className={activePromptId === prompt.id ? "selected" : ""} onClick={() => {
+                const nextPromptId = activePromptId === prompt.id ? null : prompt.id;
+                setActivePromptId(nextPromptId);
+                setNotice(nextPromptId ? `已启用 Prompt 模板：${prompt.name}` : "已取消 Prompt 模板");
+                composerRef.current?.focus();
+              }} type="button">
                 <strong>{prompt.name}</strong>
                 <span>{prompt.description}</span>
               </button>
@@ -673,7 +714,7 @@ function App() {
         <section className="console-card compact">
           <div className="console-card-head">
             <h3>运行状态</h3>
-            <Clock3 size={16} />
+            <button type="button" title="刷新运行状态" onClick={() => void refreshWorkspace()}><Clock3 size={16} /></button>
           </div>
           <div className="status-list">
             <span>最后资料更新：{formatDate(status?.lastDocumentAt)}</span>

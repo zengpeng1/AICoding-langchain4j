@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 public class KnowledgeBaseService {
@@ -100,7 +101,7 @@ public class KnowledgeBaseService {
                 .filter(source -> source.score() > 0)
                 .sorted(Comparator.comparingDouble(RetrievedSource::score).reversed())
                 .limit(limit)
-                .toList();
+                .collect(Collectors.toList());
     }
 
     private RetrievedSource toSource(ChunkRow chunk, Set<String> queryTokens) {

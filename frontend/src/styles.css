@@ -198,6 +198,19 @@ button {
   padding: 11px;
 }
 
+.project-button {
+  width: 100%;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.project-button:hover,
+.conversation-item.selected {
+  border-color: #9dc4e6;
+  background: #eaf4ff;
+}
+
 .project-card strong,
 .conversation-item span,
 .mini-doc strong {
@@ -700,6 +713,10 @@ button {
   background: #f4f4f1;
 }
 
+.control-row.interactive {
+  gap: 10px;
+}
+
 .control-row span,
 .control-row strong {
   font-size: 13px;
@@ -711,6 +728,49 @@ button {
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.stepper {
+  display: inline-grid;
+  grid-template-columns: 28px minmax(24px, auto) 28px;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper button,
+.toggle-chip,
+.console-card-head button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: #e8ecef;
+  color: #27313a;
+  cursor: pointer;
+}
+
+.stepper strong {
+  max-width: none;
+  min-width: 24px;
+  text-align: center;
+}
+
+.toggle-chip {
+  padding: 0 10px;
+  font-weight: 700;
+}
+
+.toggle-chip.enabled {
+  background: #d7eedf;
+  color: #26724f;
+}
+
+.console-card-head button:hover,
+.stepper button:hover,
+.toggle-chip:hover {
+  filter: brightness(0.97);
 }
 
 .template-list button {

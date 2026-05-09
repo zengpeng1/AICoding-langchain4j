@@ -47,7 +47,7 @@ public class ChatController {
     @PostMapping(path = {"/stream", "/"}, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     SseEmitter stream(@Valid @RequestBody ChatRequest request) {
         SseEmitter emitter = new SseEmitter(120_000L);
-        Thread.startVirtualThread(() -> {
+        Thread worker = new Thread(() -> {
             try {
                 chatService.stream(request,
                         token -> send(emitter, "token", token),
@@ -65,6 +65,8 @@ public class ChatController {
                 emitter.complete();
             }
         });
+        worker.setDaemon(true);
+        worker.start();
         return emitter;
     }
 

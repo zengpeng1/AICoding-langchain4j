@@ -1,6 +1,7 @@
 package com.zp.aicodinglangchain4j.api;
 
 import com.zp.aicodinglangchain4j.workspace.ConversationService;
+import com.zp.aicodinglangchain4j.workspace.ConversationMessage;
 import com.zp.aicodinglangchain4j.workspace.ConversationSummary;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,6 +26,11 @@ public class ConversationController {
     @GetMapping
     List<ConversationSummary> list() {
         return conversationService.list();
+    }
+
+    @GetMapping("/{conversationId}")
+    List<ConversationMessage> messages(@PathVariable String conversationId) {
+        return conversationService.messages(conversationId);
     }
 
     @DeleteMapping("/{conversationId}")

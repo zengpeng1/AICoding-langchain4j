@@ -10,6 +10,7 @@ import com.zp.aicodinglangchain4j.rag.RetrievedSource;
 import com.zp.aicodinglangchain4j.workspace.AutomationService;
 import com.zp.aicodinglangchain4j.workspace.AutomationTask;
 import com.zp.aicodinglangchain4j.workspace.ConversationService;
+import com.zp.aicodinglangchain4j.workspace.ConversationMessage;
 import com.zp.aicodinglangchain4j.workspace.ConversationSummary;
 import com.zp.aicodinglangchain4j.workspace.PromptTemplate;
 import com.zp.aicodinglangchain4j.workspace.PromptTemplateService;
@@ -184,6 +185,10 @@ class WorkspaceApiTest {
                 4,
                 Instant.parse("2026-05-05T10:00:00Z")
         )));
+        when(conversationService.messages("c1")).thenReturn(List.of(
+                new ConversationMessage("user", "你好"),
+                new ConversationMessage("assistant", "你好，有什么可以帮你？")
+        ));
 
         mvc.perform(get("/api/prompts"))
                 .andExpect(status().isOk())
@@ -205,6 +210,11 @@ class WorkspaceApiTest {
         mvc.perform(get("/api/conversations"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].conversationId").value("c1"));
+
+        mvc.perform(get("/api/conversations/c1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].role").value("user"))
+                .andExpect(jsonPath("$[1].role").value("assistant"));
 
         mvc.perform(delete("/api/conversations/c1"))
                 .andExpect(status().isNoContent());

@@ -15,6 +15,7 @@ import dev.langchain4j.model.openai.OpenAiChatModel;
 import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -64,11 +65,12 @@ public class RagChatService {
             answer = localAnswer(question, sources);
         } else {
             ChatMemory chatMemory = getChatMemory(conversationId);
-            chatMemory.add(UserMessage.from(promptText));
+            List<dev.langchain4j.data.message.ChatMessage> modelMessages = messagesForModel(chatMemory, promptText);
 
             OpenAiChatModel model = "glm-4-flash".equals(modelId) ? defaultChatModel : config.buildChatModelForModelId(modelId);
-            dev.langchain4j.model.chat.response.ChatResponse response = model.chat(chatMemory.messages());
+            dev.langchain4j.model.chat.response.ChatResponse response = model.chat(modelMessages);
             String modelAnswer = response.aiMessage().text();
+            chatMemory.add(UserMessage.from(question));
             chatMemory.add(response.aiMessage());
 
             answer = (modelAnswer == null || modelAnswer.isBlank()) ? localAnswer(question, sources) : modelAnswer;
@@ -102,7 +104,7 @@ public class RagChatService {
 
         String promptText = buildPrompt(question, sources, request == null ? null : request.promptTemplateId());
         ChatMemory chatMemory = getChatMemory(conversationId);
-        chatMemory.add(UserMessage.from(promptText));
+        List<dev.langchain4j.data.message.ChatMessage> modelMessages = messagesForModel(chatMemory, promptText);
 
         AtomicBoolean emitted = new AtomicBoolean(false);
         StringBuilder answer = new StringBuilder();
@@ -111,7 +113,7 @@ public class RagChatService {
                 ? streamingChatModel
                 : config.buildStreamingModelForModelId(modelId);
 
-        streamModel.chat(chatMemory.messages(), new StreamingChatResponseHandler() {
+        streamModel.chat(modelMessages, new StreamingChatResponseHandler() {
             @Override
             public void onPartialResponse(String partialResponse) {
                 emitted.set(true);
@@ -127,6 +129,7 @@ public class RagChatService {
                     onToken.accept(fallback);
                 }
                 if (answer.length() > 0) {
+                    chatMemory.add(UserMessage.from(question));
                     chatMemory.add(AiMessage.from(answer.toString()));
                 }
                 onComplete.accept(sources);
@@ -135,11 +138,23 @@ public class RagChatService {
             @Override
             public void onError(Throwable error) {
                 if (!emitted.get()) {
-                    onToken.accept(localAnswer(question, sources));
+                    String fallback = localAnswer(question, sources);
+                    answer.append(fallback);
+                    onToken.accept(fallback);
+                }
+                if (answer.length() > 0) {
+                    chatMemory.add(UserMessage.from(question));
+                    chatMemory.add(AiMessage.from(answer.toString()));
                 }
                 onError.accept(error.getMessage() == null ? "流式响应失败" : error.getMessage());
             }
         });
+    }
+
+    private List<dev.langchain4j.data.message.ChatMessage> messagesForModel(ChatMemory chatMemory, String promptText) {
+        List<dev.langchain4j.data.message.ChatMessage> messages = new ArrayList<>(chatMemory.messages());
+        messages.add(UserMessage.from(promptText));
+        return messages;
     }
 
     private ChatMemory getChatMemory(String conversationId) {
@@ -164,14 +179,15 @@ public class RagChatService {
                 .orElse("");
 
         if (sources.isEmpty()) {
-            return "你是一个自然、简洁、可靠的中文 AI 助手。用户可以自由聊天，不要求必须有资料库内容。"
-                    + templateInstruction + "\n用户问题：" + question;
+            return "你是一个自然、简洁、可靠的中文 AI 助手。请结合本次会话的历史消息回答；如果用户问到自己之前表达过的偏好、名字、选择或上下文，请优先从历史对话中找答案。"
+                    + "用户可以自由聊天，不要求必须有资料库内容。"
+                    + templateInstruction + "\n当前用户问题：" + question;
         }
 
         StringBuilder prompt = new StringBuilder();
-        prompt.append("你是一个 RAG 助手。优先基于给定资料回答；如果资料不足，可以补充通用解释，但要明确哪些内容来自资料。\n");
+        prompt.append("你是一个 RAG 助手。请结合本次会话的历史消息回答。优先基于给定资料回答；如果资料不足，可以补充通用解释，但要明确哪些内容来自资料。\n");
         prompt.append(templateInstruction);
-        prompt.append("用户问题：").append(question).append("\n\n资料：\n");
+        prompt.append("当前用户问题：").append(question).append("\n\n资料：\n");
         for (int i = 0; i < sources.size(); i++) {
             RetrievedSource source = sources.get(i);
             prompt.append("[").append(i + 1).append("] ")
@@ -185,7 +201,7 @@ public class RagChatService {
         if (sources.isEmpty()) {
             return "我现在可以直接聊天，但当前模型没有返回内容。你可以检查 API Key、模型额度或网络；也可以先添加资料，我会基于资料给出引用回答。";
         }
-        RetrievedSource best = sources.getFirst();
+        RetrievedSource best = sources.get(0);
         return "根据《" + best.title() + "》，与“" + question + "”最相关的内容是：" + best.excerpt()
                 + "\n\n我已列出引用来源，你可以继续追问细节或补充更多资料。";
     }
